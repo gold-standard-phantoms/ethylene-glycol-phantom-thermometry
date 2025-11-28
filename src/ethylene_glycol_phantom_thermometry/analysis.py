@@ -2,11 +2,9 @@
 
 import logging
 import math
-import pdb
 from datetime import datetime, timedelta
 from enum import Enum
 from pathlib import Path
-from turtle import color
 
 import matplotlib.dates as mdates
 import matplotlib.ticker as mticker
@@ -20,7 +18,6 @@ from mrimagetools.filters.multiecho_thermometry_filter import (
 from mrimagetools.pipelines.thermometry.multiecho_thermometry import (
     multiecho_thermometry,
 )
-from pyparsing import alphanums, col
 from rich.console import Console
 
 from ethylene_glycol_phantom_thermometry.util import (
@@ -51,9 +48,7 @@ REGION_COLOURS = {
 }
 
 
-def analysis(
-    data_dir: Path, method: Method = Method.REGIONWISE, n_bootstrap: int = 10
-) -> None:
+def analysis(data_dir: Path, method: Method = Method.REGIONWISE, n_bootstrap: int = 10) -> None:
     """Performs batch analysis of multi-echo MR thermometry data.
 
     This function orchestrates the entire analysis pipeline for a given dataset
@@ -89,10 +84,7 @@ def analysis(
     # filename to construct the nifti filename, assumed to be same name but .nii.gz
     for series_data in series_data_list:
         matching_sidecars = [
-            sc
-            for sc in bids_sidecars
-            if sc.study_id == series_data.study_id
-            and sc.series_no == series_data.series_no
+            sc for sc in bids_sidecars if sc.study_id == series_data.study_id and sc.series_no == series_data.series_no
         ]
         if matching_sidecars:
             sidecar = matching_sidecars[0]
@@ -100,8 +92,7 @@ def analysis(
             series_data.nifti_file = nifti_filename
         else:
             print(
-                f"Warning: No matching sidecar found for study {series_data.study_id},"
-                f" series {series_data.series_no}"
+                f"Warning: No matching sidecar found for study {series_data.study_id}, series {series_data.series_no}"
             )
 
     unique_runs = {sd.run for sd in series_data_list}
@@ -109,9 +100,7 @@ def analysis(
     fibre_optic_sample_times: list[datetime] = []
     fibre_optic_samples: list[float] = []
     for run in unique_runs:
-        console.print(
-            f"[bold blue]Processing run {run} of {len(unique_runs)}[/bold blue]"
-        )
+        console.print(f"[bold blue]Processing run {run} of {len(unique_runs)}[/bold blue]")
         # collect the series data for this run
         run_series = [sd for sd in series_data_list if sd.run == run]
         # save echo times in seconds to text files
@@ -130,9 +119,7 @@ def analysis(
         _, report_data = multiecho_thermometry(
             multiecho_nifti_files=multiecho_files,
             echo_times_files=te_files,
-            segmentation_nifti_file=(data_dir / run_series[0].segmentation).with_suffix(
-                ".nii.gz"
-            ),
+            segmentation_nifti_file=(data_dir / run_series[0].segmentation).with_suffix(".nii.gz"),
             output_prefix=output_prefix,
             method=method,
             n_bootstrap=n_bootstrap,
@@ -140,18 +127,13 @@ def analysis(
 
         # convert acquisition_date_time to datetime
         # pdb.set_trace()
-        acq_dt_list = [
-            datetime.strptime(dt, "%Y-%m-%dT%H:%M:%S.%f")
-            for dt in report_data.acquisition_date_time
-        ]
+        acq_dt_list = [datetime.strptime(dt, "%Y-%m-%dT%H:%M:%S.%f") for dt in report_data.acquisition_date_time]
         duration_list = [sd.duration for sd in run_series if sd.duration]
         sort_indices = np.argsort(np.asarray(acq_dt_list))
         acq_dt_list_sorted = [acq_dt_list[i] for i in sort_indices]
         duration_list_sorted = [duration_list[i] for i in sort_indices]
         run_start_time = acq_dt_list_sorted[0]
-        run_end_time = acq_dt_list_sorted[-1] + timedelta(
-            seconds=duration_list_sorted[-1]
-        )
+        run_end_time = acq_dt_list_sorted[-1] + timedelta(seconds=duration_list_sorted[-1])
 
         # acquisition took place from first datetime to last + acquisition duration.
         # We want to use the midpoint time
@@ -168,21 +150,13 @@ def analysis(
         plt.figure(figsize=(10, 6))
         hist_min = np.min(
             [
-                np.min(
-                    region.region_temperature_values[
-                        region.r_squared > R_SQUARED_THRESHOLD
-                    ]
-                )
+                np.min(region.region_temperature_values[region.r_squared > R_SQUARED_THRESHOLD])
                 for region in report_data.report
             ]
         )
         hist_max = np.max(
             [
-                np.max(
-                    region.region_temperature_values[
-                        region.r_squared > R_SQUARED_THRESHOLD
-                    ]
-                )
+                np.max(region.region_temperature_values[region.r_squared > R_SQUARED_THRESHOLD])
                 for region in report_data.report
             ]
         )
@@ -199,15 +173,12 @@ def analysis(
                     "uncertainty": region.region_temperature_uncertainty[0],
                     "interval": region.region_temperature_uncertainty[1],
                     "num_samples": np.sum(region.r_squared > R_SQUARED_THRESHOLD),
-                    "fractional_uncertainty": region.region_temperature_uncertainty[0]
-                    / region.region_mean_temperature,
+                    "fractional_uncertainty": region.region_temperature_uncertainty[0] / region.region_mean_temperature,
                 }
             )
             # plot histograms of the temperature values
             plt.hist(
-                region.region_temperature_values[
-                    region.r_squared > R_SQUARED_THRESHOLD
-                ],
+                region.region_temperature_values[region.r_squared > R_SQUARED_THRESHOLD],
                 alpha=0.5,
                 label=f"NMR Tube {region.region_id}",
                 color=REGION_COLOURS[region.region_id],
@@ -235,9 +206,7 @@ def analysis(
                     alpha=0.075,
                 )
             t = np.arange(0, report_data.echo_times[-1], 1e-4)
-            mean_fit_params = np.average(
-                region.fitted_params[region.r_squared > R_SQUARED_THRESHOLD, :], axis=0
-            )
+            mean_fit_params = np.average(region.fitted_params[region.r_squared > R_SQUARED_THRESHOLD, :], axis=0)
             # pdb.set_trace()
 
             plt.plot(
@@ -248,14 +217,10 @@ def analysis(
             plt.title("Signal and Fit")
             plt.xlabel("Echo Time (s)")
             plt.ylabel("Signal Magnitude (a.u.)")
-            plt.savefig(
-                data_dir / f"run-{run:02d}_region-{region.region_id}_signal_fit.png"
-            )
+            plt.savefig(data_dir / f"run-{run:02d}_region-{region.region_id}_signal_fit.png")
         plt.close()
 
-    console.print(
-        f"[bold blue]Thermometry processing using method {method} complete[/bold blue]"
-    )
+    console.print(f"[bold blue]Thermometry processing using method {method} complete[/bold blue]")
 
     results_df = pd.DataFrame(analysis_results)
     session_start_time = min(results_df["time"].iloc[0], fibre_optic_sample_times[0])
@@ -265,9 +230,7 @@ def analysis(
 
     results_file = data_dir / f"thermometry_analysis_{method}.xlsx"
     results_df.to_excel(results_file, index=False)
-    console.print(
-        f"[bold green]Analysis complete! Results saved to {results_file}[/bold green]"
-    )
+    console.print(f"[bold green]Analysis complete! Results saved to {results_file}[/bold green]")
 
     def timedelta_formatter(x: float, pos: int) -> str:
         """
@@ -340,9 +303,7 @@ def analysis(
 
     tick_locations = [
         session_start_time + timedelta(minutes=i * interval_minutes)
-        for i in range(
-            0, math.ceil(session_duration.total_seconds() / 60), interval_minutes
-        )
+        for i in range(0, math.ceil(session_duration.total_seconds() / 60), interval_minutes)
     ]
 
     # plt.gca().xaxis.set_ticks(tick_locations)

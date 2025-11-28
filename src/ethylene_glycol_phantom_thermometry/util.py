@@ -110,11 +110,9 @@ def load_series_info(filename: Path) -> list[SeriesData]:
         series_records = []
 
         # Iterate over each row in the DataFrame
-        for index, row in df.iterrows():
+        for _index, row in df.iterrows():
             # Safely parse the string '[1.2, 3.4]' into a list of floats
-            te_ms_list = (
-                ast.literal_eval(row["te_ms"]) if isinstance(row["te_ms"], str) else []
-            )
+            te_ms_list = ast.literal_eval(row["te_ms"]) if isinstance(row["te_ms"], str) else []
 
             # Create a dataclass instance and append it to our list
             record = SeriesData(
@@ -141,9 +139,7 @@ def load_series_info(filename: Path) -> list[SeriesData]:
         sys.exit(1)
 
 
-def export_unique_te_arrays(
-    data: list[SeriesData], output_dir: Path, te_units: str = "ms"
-) -> None:
+def export_unique_te_arrays(data: list[SeriesData], output_dir: Path, te_units: str = "ms") -> None:
     """
     Finds unique te_ms arrays and exports each to a separate text file.
     """
@@ -154,15 +150,11 @@ def export_unique_te_arrays(
         divisor = 1000.0
 
     # Use a set of tuples to find unique lists (lists aren't hashable, tuples are)
-    unique_arrays = set(tuple(item.te_ms) for item in data)
+    unique_arrays = {tuple(item.te_ms) for item in data}
     # divide by divisor
-    unique_arrays = set(
-        tuple(value / divisor for value in te_tuple) for te_tuple in unique_arrays
-    )
+    unique_arrays = {tuple(value / divisor for value in te_tuple) for te_tuple in unique_arrays}
 
-    print(
-        f"\nFound {len(unique_arrays)} unique te_ms arrays. Exporting to '{output_dir}/'..."
-    )
+    print(f"\nFound {len(unique_arrays)} unique te_ms arrays. Exporting to '{output_dir}/'...")
 
     # Loop through the unique arrays and save each to a file
     for i, te_tuple in enumerate(unique_arrays, 1):
