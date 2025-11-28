@@ -21,10 +21,11 @@ You can install `uv` by following the official instructions: https://github.com/
 
 1.  **Clone the repository:**
 
-    ```bash
+    ````bash
+    
     git clone https://github.com/gold-standard-phantoms/ethylene-glycol-phantom-thermometry.git
     cd ethylene-glycol-phantom-thermometry
-    ```
+    ````
 
 2.  **Create a virtual environment and install dependencies:**
 
@@ -32,9 +33,9 @@ You can install `uv` by following the official instructions: https://github.com/
 
     Using `uv`, you can create the virtual environment and install all required dependencies in one go. `uv` will automatically find the `pyproject.toml` and install the dependencies specified.
 
-    ```bash
-    # Install the virtual environment and standard dependencies using uv
-    uv source --python=311
+```bash
+    # Install the virtual environment and standard dependencies using uv. Pin to Python 3.11
+    uv sync --python=311
 
     # Install development dependencies using uv
     uv sync --all-extras
@@ -55,12 +56,12 @@ The command-line interface runs the analsis on a dataset, with options for the a
 - method: "regionwise", "voxelwise", or "regionwise_bootstrap"
 - bootstrap_iterations: integer. The number of bootstrap iterations to perform for the "regionwise_bootstrap" method
 
-````bash
+```bash
     # Display help information
-    phantom-thermometry --help
+    uv run phantom-thermometry --help
 
     # Run the analysis
-    phantom-thermometry dataset --method method --bootstrap-iterations N
+    uv run phantom-thermometry dataset --method method --bootstrap-iterations N
 
     ```
 
