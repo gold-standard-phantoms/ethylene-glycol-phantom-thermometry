@@ -16,7 +16,7 @@ dependencies = [
     "pandas>=2.3.3",
     "pandas-stubs >=2.0.0",
     "openpyxl>=3.1.0",
-    "mrimagetools@git+https://github.com/gold-standard-phantoms/mr-image-tools@MIT-152-multiecho-thermometry-filter"
+    "mrimagetools",
 ]
 
 [project.optional-dependencies]
@@ -125,6 +125,9 @@ exclude_lines = [
     "raise NotImplementedError",
     "if TYPE_CHECKING:",
 ]
+
+[tool.uv.sources]
+mrimagetools = { git = "https://github.com/gold-standard-phantoms/mr-image-tools", rev = "MIT-152-multiecho-thermometry-filter" }
 
 [dependency-groups]
 docs = [
