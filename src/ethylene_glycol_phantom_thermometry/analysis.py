@@ -2,25 +2,20 @@
 
 import logging
 import math
-import pdb
 from datetime import datetime, timedelta
 from enum import Enum
 from pathlib import Path
-from turtle import color
 
 import matplotlib.dates as mdates
 import matplotlib.ticker as mticker
 import numpy as np
 import pandas as pd
 from matplotlib import pyplot as plt
-from mrimagetools.filters.multiecho_thermometry_filter import (
+from qmri.pipelines.thermometry import run_multiecho_thermometry
+from qmri.thermometry import (
     R_SQUARED_THRESHOLD,
     thermometry_signal_model,
 )
-from mrimagetools.pipelines.thermometry.multiecho_thermometry import (
-    multiecho_thermometry,
-)
-from pyparsing import alphanums, col
 from rich.console import Console
 
 from ethylene_glycol_phantom_thermometry.util import (
@@ -127,14 +122,14 @@ def analysis(
             multiecho_files.append(sd.nifti_file)  # type: ignore
 
         output_prefix = f"run-{run:02d}_thermometry"
-        _, report_data = multiecho_thermometry(
-            multiecho_nifti_files=multiecho_files,
+        _, report_data = run_multiecho_thermometry(
+            multiecho_files=multiecho_files,
             echo_times_files=te_files,
-            segmentation_nifti_file=(data_dir / run_series[0].segmentation).with_suffix(
+            segmentation_file=(data_dir / run_series[0].segmentation).with_suffix(
                 ".nii.gz"
             ),
             output_prefix=output_prefix,
-            method=method,
+            method=method.value,
             n_bootstrap=n_bootstrap,
         )
 
@@ -169,43 +164,43 @@ def analysis(
         hist_min = np.min(
             [
                 np.min(
-                    region.region_temperature_values[
+                    region.temperature_values[
                         region.r_squared > R_SQUARED_THRESHOLD
                     ]
                 )
-                for region in report_data.report
+                for region in report_data.regions
             ]
         )
         hist_max = np.max(
             [
                 np.max(
-                    region.region_temperature_values[
+                    region.temperature_values[
                         region.r_squared > R_SQUARED_THRESHOLD
                     ]
                 )
-                for region in report_data.report
+                for region in report_data.regions
             ]
         )
         bin_width = 0.5  # 0.1 °C bin width
         hist_bins = np.arange(hist_min, hist_max + bin_width, bin_width).tolist()
 
-        for region in report_data.report:
+        for region in report_data.regions:
             analysis_results.append(
                 {
                     "run": run,
                     "time": midpoint_time,
                     "region_id": region.region_id,
-                    "temperature": region.region_mean_temperature,
-                    "uncertainty": region.region_temperature_uncertainty[0],
-                    "interval": region.region_temperature_uncertainty[1],
+                    "temperature": region.temperature,
+                    "uncertainty": region.temperature_uncertainty,
+                    "interval": region.coverage_factor,
                     "num_samples": np.sum(region.r_squared > R_SQUARED_THRESHOLD),
-                    "fractional_uncertainty": region.region_temperature_uncertainty[0]
-                    / region.region_mean_temperature,
+                    "fractional_uncertainty": region.temperature_uncertainty
+                    / region.temperature,
                 }
             )
             # plot histograms of the temperature values
             plt.hist(
-                region.region_temperature_values[
+                region.temperature_values[
                     region.r_squared > R_SQUARED_THRESHOLD
                 ],
                 alpha=0.5,
@@ -223,7 +218,7 @@ def analysis(
         plt.close()
 
         # Plot all region signal samples and optimal fitted curve
-        for region in report_data.report:
+        for region in report_data.regions:
             plt.figure(figsize=(10, 6))
             for i in range(len(region.signal_values)):
                 # pdb.set_trace()
