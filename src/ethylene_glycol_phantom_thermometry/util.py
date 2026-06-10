@@ -110,7 +110,7 @@ def load_series_info(filename: Path) -> list[SeriesData]:
         series_records = []
 
         # Iterate over each row in the DataFrame
-        for index, row in df.iterrows():
+        for _, row in df.iterrows():
             # Safely parse the string '[1.2, 3.4]' into a list of floats
             te_ms_list = (
                 ast.literal_eval(row["te_ms"]) if isinstance(row["te_ms"], str) else []
@@ -154,11 +154,11 @@ def export_unique_te_arrays(
         divisor = 1000.0
 
     # Use a set of tuples to find unique lists (lists aren't hashable, tuples are)
-    unique_arrays = set(tuple(item.te_ms) for item in data)
+    unique_arrays = {tuple(item.te_ms) for item in data}
     # divide by divisor
-    unique_arrays = set(
+    unique_arrays = {
         tuple(value / divisor for value in te_tuple) for te_tuple in unique_arrays
-    )
+    }
 
     print(
         f"\nFound {len(unique_arrays)} unique te_ms arrays. Exporting to '{output_dir}/'..."
