@@ -20,15 +20,6 @@ dependencies = [
     "qmri-pipelines",
 ]
 
-[project.optional-dependencies]
-dev = [
-    "pytest>=8.3.0",
-    "pytest-cov>=6.0.0",
-    "mypy>=1.13.0",
-    "ruff>=0.8.0",
-    "types-setuptools>=76.0.0"
-]
-
 [project.scripts]
 phantom-thermometry = "ethylene_glycol_phantom_thermometry.cli:app"
 
@@ -135,7 +126,18 @@ exclude_lines = [
     "if TYPE_CHECKING:",
 ]
 
+# Dev tooling lives in a dependency group (PEP 735) so `uv sync` installs it
+# into the project venv by default. (As project.optional-dependencies it was
+# NOT installed by a bare `uv sync`, so `uv run mypy` fell back to a system
+# mypy that introspected the wrong site-packages and could not see qmri.)
 [dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-cov>=6.0.0",
+    "mypy>=1.13.0",
+    "ruff>=0.8.0",
+    "types-setuptools>=76.0.0",
+]
 docs = [
     "mkdocs>=1.6.1",
     "mkdocs-material>=9.6.20",
